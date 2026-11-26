@@ -1,18 +1,42 @@
+"""Модуль для моделювання атомів і молекул та обчислення їх маси."""
+
 from enum import Enum
-from typing import List
+from typing import List, Optional
 
 
-# 1. Створення Enum для типу атома
+def _validate_non_empty_str(value: str, field_name: str) -> str:
+    """Перевіряє, що значення є непорожнім рядком, і обрізає пробіли."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} має бути непорожнім рядком.")
+    return value.strip()
+
+
+def _validate_non_negative_int(value: int, field_name: str) -> int:
+    """Перевіряє, що значення є невід'ємним цілим числом."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or value < 0
+    ):
+        raise ValueError(
+            f"{field_name} має бути невід'ємним цілим числом."
+        )
+    return value
+
+
 class AtomType(Enum):
-    ISOTYPE = "ISOTYPE"
+    """Перелік можливих типів атома."""
+
+    ISOTOPE = "ISOTOPE"
     RADIOACTIVE = "RADIOACTIVE"
     ION = "ION"
     ANTIMATTER = "ANTIMATTER"
     STABLE = "STABLE"
 
 
-# 2. Клас Atom
 class Atom:
+    """Клас, що описує окремий атом."""
+
     def __init__(
         self,
         name: str = "Unknown",
@@ -20,162 +44,262 @@ class Atom:
         neutrons_number: int = 0,
         protons_number: int = 0,
         electrons_number: int = 0,
-        atom_type: AtomType = AtomType.STABLE
-    ):
-        self.__name = name
-        self.__atomic_mass_unit = atomic_mass_unit
-        self.__neutrons_number = neutrons_number
-        self.__protons_number = protons_number
-        self.__electrons_number = electrons_number
-        self.__atom_type = atom_type
+        atom_type: AtomType = AtomType.STABLE,
+    ) -> None:
+        """Ініціалізує атом із валідацією всіх характеристик."""
+        self.name = name
+        self.atomic_mass_unit = atomic_mass_unit
+        self.neutrons_number = neutrons_number
+        self.protons_number = protons_number
+        self.electrons_number = electrons_number
+        self.atom_type = atom_type
 
-    def __del__(self):
-        # Деструктор (викликається автоматично під час видалення об'єкта з пам'яті)
-        pass
+    @property
+    def name(self) -> str:
+        """Повертає назву атома."""
+        return self._name
 
-    # --- Функції доступу (Getters & Setters) ---
-    def get_name(self) -> str:
-        return self.__name
+    @name.setter
+    def name(self, value: str) -> None:
+        self._name = _validate_non_empty_str(value, "Назва атома")
 
-    def set_name(self, name: str) -> None:
-        self.__name = name
+    @property
+    def atomic_mass_unit(self) -> float:
+        """Повертає атомну масу в а.о.м."""
+        return self._atomic_mass_unit
 
-    def get_atomic_mass_unit(self) -> float:
-        return self.__atomic_mass_unit
+    @atomic_mass_unit.setter
+    def atomic_mass_unit(self, mass: float) -> None:
+        if (
+            isinstance(mass, bool)
+            or not isinstance(mass, (int, float))
+            or mass < 0
+        ):
+            raise ValueError("Атомна маса має бути невід'ємним числом.")
+        self._atomic_mass_unit = float(mass)
 
-    def set_atomic_mass_unit(self, mass: float) -> None:
-        if mass >= 0:
-            self.__atomic_mass_unit = mass
+    @property
+    def neutrons_number(self) -> int:
+        """Повертає кількість нейтронів."""
+        return self._neutrons_number
 
-    def get_neutrons_number(self) -> int:
-        return self.__neutrons_number
+    @neutrons_number.setter
+    def neutrons_number(self, neutrons: int) -> None:
+        self._neutrons_number = _validate_non_negative_int(
+            neutrons,
+            "Кількість нейтронів",
+        )
 
-    def set_neutrons_number(self, neutrons: int) -> None:
-        if neutrons >= 0:
-            self.__neutrons_number = neutrons
+    @property
+    def protons_number(self) -> int:
+        """Повертає кількість протонів."""
+        return self._protons_number
 
-    def get_protons_number(self) -> int:
-        return self.__protons_number
+    @protons_number.setter
+    def protons_number(self, protons: int) -> None:
+        self._protons_number = _validate_non_negative_int(
+            protons,
+            "Кількість протонів",
+        )
 
-    def set_protons_number(self, protons: int) -> None:
-        if protons >= 0:
-            self.__protons_number = protons
+    @property
+    def electrons_number(self) -> int:
+        """Повертає кількість електронів."""
+        return self._electrons_number
 
-    def get_electrons_number(self) -> int:
-        return self.__electrons_number
+    @electrons_number.setter
+    def electrons_number(self, electrons: int) -> None:
+        self._electrons_number = _validate_non_negative_int(
+            electrons,
+            "Кількість електронів",
+        )
 
-    def set_electrons_number(self, electrons: int) -> None:
-        if electrons >= 0:
-            self.__electrons_number = electrons
+    @property
+    def atom_type(self) -> AtomType:
+        """Повертає тип атома."""
+        return self._atom_type
 
-    def get_atom_type(self) -> AtomType:
-        return self.__atom_type
+    @atom_type.setter
+    def atom_type(self, value: AtomType) -> None:
+        if not isinstance(value, AtomType):
+            raise TypeError(
+                "Тип атома має бути екземпляром переліку AtomType."
+            )
+        self._atom_type = value
 
-    def set_atom_type(self, atom_type: AtomType) -> None:
-        self.__atom_type = atom_type
+    def is_neutral(self) -> bool:
+        """Перевіряє, чи рівна кількість протонів та електронів."""
+        return self._protons_number == self._electrons_number
 
-    # --- Методи за умовою завдання ---
-    def isNeutral(self) -> bool:
-        """
-        Перевіряє умову з завдання: чи рівна кількість нейтронів та електронів.
-        """
-        return self.__neutrons_number == self.__electrons_number
-
-    # --- Виведення інформації на екран ---
     def __str__(self) -> str:
+        """Повертає форматований рядок з інформацією про атом."""
         return (
-            f"Атом: {self.__name:<10} | Маса: {self.__atomic_mass_unit:<7.3f} а.о.м. | "
-            f"p+: {self.__protons_number:<2}, n0: {self.__neutrons_number:<2}, e-: {self.__electrons_number:<2} | "
-            f"Тип: {self.__atom_type.value:<11} | isNeutral: {self.isNeutral()}"
+            f"Атом: {self._name:<10} | "
+            f"Маса: {self._atomic_mass_unit:<7.3f} а.о.м. | "
+            f"p+: {self._protons_number:<2}, "
+            f"n0: {self._neutrons_number:<2}, "
+            f"e-: {self._electrons_number:<2} | "
+            f"Тип: {self._atom_type.value:<11} | "
+            f"is_neutral: {self.is_neutral()}"
         )
 
     def display_info(self) -> None:
-        print(self.__str__())
+        """Виводить інформацію про атом у консоль."""
+        print(self)
 
 
-# 3. Клас Molecule
 class Molecule:
-    def __init__(self, name: str = "Unknown Molecule", atoms: List[Atom] = None):
-        self.__name = name
-        self.__atoms = atoms if atoms is not None else []
+    """Клас, що описує молекулу як набір атомів."""
 
-    def __del__(self):
-        self.__atoms.clear()
+    def __init__(
+        self,
+        name: str = "Unknown Molecule",
+        atoms: Optional[List[Atom]] = None,
+    ) -> None:
+        """Ініціалізує молекулу з назвою та списком атомів."""
+        self.name = name
+        self.atoms = atoms if atoms is not None else []
 
-    # --- Функції доступу ---
-    def get_name(self) -> str:
-        return self.__name
+    @property
+    def name(self) -> str:
+        """Повертає назву молекули."""
+        return self._name
 
-    def set_name(self, name: str) -> None:
-        self.__name = name
+    @name.setter
+    def name(self, value: str) -> None:
+        self._name = _validate_non_empty_str(value, "Назва молекули")
 
-    def get_atoms(self) -> List[Atom]:
-        return self.__atoms
+    @property
+    def atoms(self) -> List[Atom]:
+        """Повертає копію списку атомів молекули."""
+        return self._atoms.copy()
 
-    def set_atoms(self, atoms: List[Atom]) -> None:
-        self.__atoms = atoms
+    @atoms.setter
+    def atoms(self, atoms: List[Atom]) -> None:
+        if (
+            not isinstance(atoms, list)
+            or not all(isinstance(atom, Atom) for atom in atoms)
+        ):
+            raise TypeError(
+                "Очікується список об'єктів класу Atom."
+            )
+        self._atoms = list(atoms)
 
     def add_atom(self, atom: Atom) -> None:
-        self.__atoms.append(atom)
+        """Додає один атом до молекули."""
+        if not isinstance(atom, Atom):
+            raise TypeError("Додати можна лише об'єкт класу Atom.")
+        self._atoms.append(atom)
 
-    # --- Сортування атомів за масою ---
     def sort_atoms_by_mass(self, descending: bool = False) -> None:
-        self.__atoms.sort(key=lambda atom: atom.get_atomic_mass_unit(), reverse=descending)
+        """Сортує атоми молекули за атомною масою."""
+        self._atoms.sort(
+            key=lambda atom: atom.atomic_mass_unit,
+            reverse=descending,
+        )
 
-    # --- Виведення інформації на екран ---
+    def __str__(self) -> str:
+        """Повертає форматовану інформацію про молекулу та її атоми."""
+        header = (
+            f"=== Молекула: {self._name} "
+            f"(Кількість атомів: {len(self._atoms)}) ==="
+        )
+        if not self._atoms:
+            return f"{header}\nМолекула не містить атомів."
+        atoms_info = "\n".join(str(atom) for atom in self._atoms)
+        return f"{header}\n{atoms_info}"
+
     def display_info(self) -> None:
-        print(f"\n=== Молекула: {self.__name} (Кількість атомів: {len(self.__atoms)}) ===")
-        if not self.__atoms:
-            print("Молекула не містить атомів.")
-            return
-        for atom in self.__atoms:
-            atom.display_info()
+        """Виводить інформацію про молекулу в консоль."""
+        print(self)
 
 
-# 4. Функція знаходження середньої маси атомів
-def findAverageMass(atoms: List[Atom]) -> float:
-    """
-    Аналог findAverageMass(Atom*) з C++: приймає список об'єктів Atom
-    та повертає їхню середню атомну масу.
-    """
+def find_average_mass(atoms: List[Atom]) -> float:
+    """Обчислює середню атомну масу переданого списку атомів."""
+    if not isinstance(atoms, list):
+        raise TypeError("Очікується список об'єктів класу Atom.")
     if not atoms:
         return 0.0
-    total_mass = sum(atom.get_atomic_mass_unit() for atom in atoms)
+    if not all(isinstance(atom, Atom) for atom in atoms):
+        raise TypeError("Усі елементи списку мають бути об'єктами Atom.")
+    total_mass = sum(atom.atomic_mass_unit for atom in atoms)
     return total_mass / len(atoms)
 
 
-# 5. Демонстрація роботи у функції main
-def main():
-    # Створення окремих атомів (на прикладі глюкози та ізотопів)
-    h1 = Atom("Hydrogen-1", 1.008, neutrons_number=0, protons_number=1, electrons_number=1, atom_type=AtomType.STABLE)
-    h2 = Atom("Deuterium", 2.014, neutrons_number=1, protons_number=1, electrons_number=1, atom_type=AtomType.ISOTYPE)
-    c12 = Atom("Carbon-12", 12.011, neutrons_number=6, protons_number=6, electrons_number=6, atom_type=AtomType.STABLE)
-    c14 = Atom("Carbon-14", 14.003, neutrons_number=8, protons_number=6, electrons_number=6, atom_type=AtomType.RADIOACTIVE)
-    o16_ion = Atom("Oxygen-16", 15.999, neutrons_number=8, protons_number=8, electrons_number=10, atom_type=AtomType.ION)
+def main() -> None:
+    """Демонструє роботу класів Atom, Molecule та find_average_mass."""
+    h1 = Atom(
+        name="Hydrogen-1",
+        atomic_mass_unit=1.008,
+        neutrons_number=0,
+        protons_number=1,
+        electrons_number=1,
+        atom_type=AtomType.STABLE,
+    )
+    h2 = Atom(
+        name="Deuterium",
+        atomic_mass_unit=2.014,
+        neutrons_number=1,
+        protons_number=1,
+        electrons_number=1,
+        atom_type=AtomType.ISOTOPE,
+    )
+    c12 = Atom(
+        name="Carbon-12",
+        atomic_mass_unit=12.000,
+        neutrons_number=6,
+        protons_number=6,
+        electrons_number=6,
+        atom_type=AtomType.STABLE,
+    )
+    c14 = Atom(
+        name="Carbon-14",
+        atomic_mass_unit=14.003,
+        neutrons_number=8,
+        protons_number=6,
+        electrons_number=6,
+        atom_type=AtomType.RADIOACTIVE,
+    )
+    o16_ion = Atom(
+        name="Oxygen-16",
+        atomic_mass_unit=15.999,
+        neutrons_number=8,
+        protons_number=8,
+        electrons_number=10,
+        atom_type=AtomType.ION,
+    )
 
-    # Формування молекули та додавання атомів
-    molecule = Molecule("Експериментальна сполука", [c14, h1, o16_ion, c12])
+    molecule = Molecule(
+        name="Експериментальна сполука",
+        atoms=[c14, h1, o16_ion, c12],
+    )
     molecule.add_atom(h2)
 
-    # Виведення початкового стану молекули
     print("--- До сортування ---")
     molecule.display_info()
 
-    # Сортування атомів за зростанням маси
     molecule.sort_atoms_by_mass()
     print("\n--- Після сортування за масою (за зростанням) ---")
     molecule.display_info()
 
-    # Обчислення середньої маси атомів
-    avg_mass = findAverageMass(molecule.get_atoms())
+    avg_mass = find_average_mass(molecule.atoms)
     print(f"\nСередня маса атомів у молекулі: {avg_mass:.3f} а.о.м.")
 
-    # Демонстрація роботи сетерів та перевірки isNeutral()
-    print("\n--- Перевірка методів доступу та isNeutral() ---")
-    print(f"Початковий стан {o16_ion.get_name()}: електронів = {o16_ion.get_electrons_number()}, isNeutral = {o16_ion.isNeutral()}")
-    o16_ion.set_electrons_number(8)
-    o16_ion.set_atom_type(AtomType.STABLE)
-    print(f"Після зміни {o16_ion.get_name()}: електронів = {o16_ion.get_electrons_number()}, isNeutral = {o16_ion.isNeutral()}")
+    print("\n--- Перевірка властивостей та is_neutral() ---")
+    print(
+        f"Початковий стан {o16_ion.name}: "
+        f"протонів = {o16_ion.protons_number}, "
+        f"електронів = {o16_ion.electrons_number}, "
+        f"is_neutral = {o16_ion.is_neutral()}"
+    )
+    o16_ion.electrons_number = 8
+    o16_ion.atom_type = AtomType.STABLE
+    print(
+        f"Після зміни {o16_ion.name}: "
+        f"протонів = {o16_ion.protons_number}, "
+        f"електронів = {o16_ion.electrons_number}, "
+        f"is_neutral = {o16_ion.is_neutral()}"
+    )
 
 
 if __name__ == "__main__":
